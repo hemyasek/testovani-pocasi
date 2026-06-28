@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="HEMYHO POČASÍ - živý radar, předpověď a kvalita ovzduší pro Valašské Meziříčí."
+    />
+    <title>HEMYHO POČASÍ | Valašské Meziříčí</title>
+    <link rel="preconnect" href="https://unpkg.com" />
+    <link rel="preconnect" href="https://tile.openstreetmap.org" />
+    <link rel="preconnect" href="https://api.open-meteo.com" />
+    <link rel="preconnect" href="https://air-quality-api.open-meteo.com" />
+    <link
+      href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="rail" aria-label="Hlavní navigace">
+        <div class="brand-mark" aria-label="HEMYHO POČASÍ">
+          <span>HP</span>
+        </div>
+        <nav class="rail-nav">
+          <button class="rail-button active" type="button" title="Přehled">
+            <i class="ri-dashboard-3-line"></i>
+            <span>Přehled</span>
+          </button>
+          <button class="rail-button" type="button" title="Radar">
+            <i class="ri-radar-line"></i>
+            <span>Radar</span>
+          </button>
+          <button class="rail-button" type="button" title="Mapa">
+            <i class="ri-map-2-line"></i>
+            <span>Mapa</span>
+          </button>
+          <button class="rail-button" type="button" title="Srážky">
+            <i class="ri-drop-line"></i>
+            <span>Srážky</span>
+          </button>
+          <button class="rail-button" type="button" title="Vzduch">
+            <i class="ri-leaf-line"></i>
+            <span>Vzduch</span>
+          </button>
+        </nav>
+        <div class="status-dot">
+          <span></span>
+          <small>Online</small>
+        </div>
+      </aside>
+
+      <main class="weather-stage">
+        <section class="hero-map" aria-label="Meteo radar">
+          <div id="map" class="map-canvas"></div>
+          <div class="terrain-fallback" aria-hidden="true"></div>
+
+          <header class="top-strip">
+            <div class="place-block">
+              <p class="logo-text">HEMYHO POČASÍ</p>
+              <h1>Valašské Meziříčí</h1>
+              <p>Zlínský kraj, Česko · 49.472° N, 17.971° E · 318 m n. m.</p>
+              <div class="live-row">
+                <span class="live-pulse"></span>
+                <span>Živě</span>
+                <span id="updatedAt">Čekám na data</span>
+              </div>
+            </div>
+
+            <div class="current-condition">
+              <i id="conditionIcon" class="ri-cloud-line"></i>
+              <div>
+                <strong><span id="currentTemp">--</span> °C</strong>
+                <span id="currentText">Načítám počasí</span>
+                <small>Pocitově <span id="apparentTemp">--</span> °C</small>
+              </div>
+            </div>
+
+            <div class="metric-strip">
+              <article>
+                <span>Srážky</span>
+                <strong><span id="currentRain">--</span> mm</strong>
+                <small>Dnes <span id="dailyRain">--</span> mm</small>
+              </article>
+              <article>
+                <span>Vítr</span>
+                <strong><span id="windSpeed">--</span> km/h</strong>
+                <small><span id="windDirection">--</span> · nárazy <span id="windGust">--</span></small>
+              </article>
+              <article>
+                <span>Vlhkost</span>
+                <strong><span id="humidity">--</span> %</strong>
+                <small>Tlak <span id="pressure">--</span> hPa</small>
+              </article>
+              <article>
+                <span>Slunce</span>
+                <strong id="sunrise">--:--</strong>
+                <small>Západ <span id="sunset">--:--</span></small>
+              </article>
+            </div>
+          </header>
+
+          <section class="layer-panel" aria-label="Vrstvy mapy">
+            <div class="panel-heading">
+              <strong>Vrstvy</strong>
+              <i class="ri-stack-line"></i>
+            </div>
+            <label><span><i class="ri-radar-line"></i> Radar</span><input id="radarToggle" type="checkbox" checked /></label>
+            <div class="select-row">
+              <span>Podklad</span>
+              <select id="baseStyle" aria-label="Podklad mapy">
+                <option value="terrain">Terénní</option>
+                <option value="street">Mapa</option>
+                <option value="dark">Noční</option>
+              </select>
+            </div>
+          </section>
+
+          <section class="radar-control" aria-label="Časová osa radaru">
+            <button id="playRadar" class="round-button" type="button" aria-label="Spustit radar">
+              <i class="ri-play-fill"></i>
+            </button>
+            <button id="prevRadar" class="round-button" type="button" aria-label="Předchozí snímek">
+              <i class="ri-skip-back-fill"></i>
+            </button>
+            <div class="legend">
+              <span>Radar dBZ</span>
+              <div class="legend-bar"></div>
+              <div class="legend-scale">
+                <small>0</small><small>20</small><small>40</small><small>60+</small>
+              </div>
+            </div>
+            <div class="timeline">
+              <div class="timeline-labels">
+                <span>-90 min</span>
+                <strong id="radarTime">Živě</strong>
+                <span>+90 min</span>
+              </div>
+              <input id="radarRange" type="range" min="0" max="0" value="0" />
+              <div class="timeline-foot">
+                <span>Minulost</span>
+                <span>Předpověď</span>
+              </div>
+            </div>
+            <button id="refreshData" class="control-button" type="button">
+              <i class="ri-refresh-line"></i>
+              Aktualizovat
+            </button>
+          </section>
+        </section>
+
+        <section class="dashboard-grid" aria-label="Předpověď a kvalita ovzduší">
+          <article class="panel hourly-panel">
+            <div class="panel-heading">
+              <strong>Předpověď na dnes</strong>
+              <span>Open-Meteo</span>
+            </div>
+            <div id="hourlyForecast" class="hourly-grid"></div>
+          </article>
+
+          <article class="panel daily-panel">
+            <div class="panel-heading">
+              <strong>7denní výhled</strong>
+              <span>Teplota / srážky</span>
+            </div>
+            <div id="dailyForecast" class="daily-list"></div>
+          </article>
+
+          <article class="panel rain-panel">
+            <div class="panel-heading">
+              <strong>Pravděpodobnost srážek</strong>
+              <span>Dalších 24 h</span>
+            </div>
+            <strong class="big-number"><span id="rainProbability">--</span>%</strong>
+            <div id="rainBars" class="bar-chart"></div>
+            <p>Nejvyšší intenzita <strong id="maxPrecip">-- mm/h</strong></p>
+          </article>
+
+          <article class="panel wind-panel">
+            <div class="panel-heading">
+              <strong>Vítr - trend</strong>
+              <span>km/h</span>
+            </div>
+            <strong class="big-number"><span id="windTrend">--</span></strong>
+            <canvas id="windCanvas" width="260" height="140" aria-label="Trend větru"></canvas>
+            <p>Průměr <strong id="avgWind">-- km/h</strong></p>
+          </article>
+
+          <article class="panel air-panel">
+            <div class="panel-heading">
+              <strong>Kvalita ovzduší</strong>
+              <span>European AQI</span>
+            </div>
+            <div class="aqi-head">
+              <div id="aqiRing" class="aqi-ring">--</div>
+              <div>
+                <strong id="aqiLabel">Načítám</strong>
+                <span id="aqiHint">Kvalita ovzduší se aktualizuje.</span>
+              </div>
+            </div>
+            <div id="pollutants" class="pollutants"></div>
+          </article>
+        </section>
+
+        <footer class="footer-bar">
+          <span>Zdroje dat: RainViewer · Open-Meteo · OpenStreetMap</span>
+          <span id="connectionState">Spojení se připravuje</span>
+        </footer>
+      </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
