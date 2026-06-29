@@ -2,9 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  findClosestRadarFrameIndex,
+  getRadarTimelineTargetEpoch,
   getHeatLineStyle,
   getAqiBand,
   getWindDirectionLabel,
+  formatRadarNowLabel,
   pickNextHours,
   shouldRenderRadarLayer,
   weatherCodeToText,
@@ -57,4 +60,24 @@ test("getHeatLineStyle makes hotter days longer and redder", () => {
   assert.deepEqual(getHeatLineStyle(20), { width: 43, tone: "orange", color: "#f59e0b" });
   assert.deepEqual(getHeatLineStyle(33), { width: 89, tone: "red", color: "#ef4444" });
   assert.ok(getHeatLineStyle(33).width > getHeatLineStyle(20).width);
+});
+
+test("formatRadarNowLabel uses the real current clock time instead of a radar frame timestamp", () => {
+  assert.equal(formatRadarNowLabel(new Date("2026-06-29T02:30:00+02:00")), "02:30");
+});
+
+test("getRadarTimelineTargetEpoch keeps current time fixed in the middle of a +/- 90 minute axis", () => {
+  const now = new Date("2026-06-29T02:30:00+02:00");
+  const nowEpoch = now.getTime() / 1000;
+
+  assert.equal(getRadarTimelineTargetEpoch(0, now), nowEpoch - 90 * 60);
+  assert.equal(getRadarTimelineTargetEpoch(90, now), nowEpoch);
+  assert.equal(getRadarTimelineTargetEpoch(180, now), nowEpoch + 90 * 60);
+});
+
+test("findClosestRadarFrameIndex selects the radar frame nearest to the requested timeline time", () => {
+  const frames = [{ time: 100 }, { time: 160 }, { time: 260 }];
+
+  assert.equal(findClosestRadarFrameIndex(frames, 170), 1);
+  assert.equal(findClosestRadarFrameIndex(frames, 250), 2);
 });

@@ -81,6 +81,29 @@ export function shouldRenderRadarLayer(layerState) {
   return Boolean(layerState?.radar);
 }
 
+export function getRadarTimelineTargetEpoch(value, now = new Date()) {
+  const minutes = Number(value);
+  const safeMinutes = Number.isFinite(minutes) ? minutes : 90;
+  const offsetMinutes = safeMinutes - 90;
+  return now.getTime() / 1000 + offsetMinutes * 60;
+}
+
+export function findClosestRadarFrameIndex(frames, targetEpochSeconds) {
+  if (!frames.length) return 0;
+
+  let bestIndex = 0;
+  let bestDistance = Infinity;
+  frames.forEach((frame, index) => {
+    const distance = Math.abs(Number(frame.time) - targetEpochSeconds);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestIndex = index;
+    }
+  });
+
+  return bestIndex;
+}
+
 export function getHeatLineStyle(maxTemperature) {
   const temperature = Number(maxTemperature);
   if (!Number.isFinite(temperature)) {
@@ -118,6 +141,10 @@ export function formatHour(isoTime) {
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(isoTime));
+}
+
+export function formatRadarNowLabel(now = new Date()) {
+  return formatHour(now.toISOString());
 }
 
 export function formatDay(isoTime) {

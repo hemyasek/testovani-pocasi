@@ -1,9 +1,12 @@
 import {
+  findClosestRadarFrameIndex,
   formatDay,
   formatHour,
   formatNumber,
+  formatRadarNowLabel,
   getAqiBand,
   getHeatLineStyle,
+  getRadarTimelineTargetEpoch,
   getWeatherIcon,
   getWindDirectionLabel,
   pickNextHours,
@@ -62,7 +65,12 @@ let baseLayer;
 let radarLayer;
 let radarFrames = [];
 let radarFrameIndex = 0;
+let radarTimelineValue = 90;
 let radarTimer;
+
+const RADAR_TIMELINE_MINUTES = 180;
+const RADAR_TIMELINE_NOW_VALUE = 90;
+const RADAR_TIMELINE_STEP_MINUTES = 10;
 
 const fallbackWeather = {
   current: {
@@ -124,6 +132,8 @@ boot();
 function boot() {
   initMap();
   bindControls();
+  updateRadarNowLabel();
+  setInterval(updateRadarNowLabel, 5000);
   refreshAllData();
 }
 
@@ -159,16 +169,11 @@ function initMap() {
 function bindControls() {
   selectors.refreshData.addEventListener("click", refreshAllData);
   selectors.radarRange.addEventListener("input", (event) => {
-    radarFrameIndex = Number(event.target.value);
-    updateRadarTimelineState();
-    renderRadarFrame();
+    setRadarTimelineValue(Number(event.target.value));
   });
   selectors.prevRadar.addEventListener("click", () => {
     if (!radarFrames.length) return;
-    radarFrameIndex = Math.max(0, radarFrameIndex - 1);
-    selectors.radarRange.value = radarFrameIndex;
-    updateRadarTimelineState();
-    renderRadarFrame();
+    setRadarTimelineValue(radarTimelineValue - RADAR_TIMELINE_STEP_MINUTES);
   });
   selectors.playRadar.addEventListener("click", toggleRadarAnimation);
   selectors.radarToggle.addEventListener("change", renderRadarFrame);
@@ -196,9 +201,12 @@ async function refreshAllData() {
 
   if (radarResult.status === "fulfilled") {
     radarFrames = radarResult.value;
-    radarFrameIndex = findLiveRadarIndex(radarFrames);
-    selectors.radarRange.max = Math.max(0, radarFrames.length - 1);
-    selectors.radarRange.value = radarFrameIndex;
+    radarTimelineValue = RADAR_TIMELINE_NOW_VALUE;
+    selectors.radarRange.min = 0;
+    selectors.radarRange.max = RADAR_TIMELINE_MINUTES;
+    selectors.radarRange.step = 1;
+    selectors.radarRange.value = radarTimelineValue;
+    radarFrameIndex = getRadarFrameIndexForTimeline(radarTimelineValue);
     updateRadarTimelineState();
     renderRadarFrame();
   } else {
@@ -367,11 +375,12 @@ function renderRadarFrame() {
   }
 
   const frame = radarFrames[radarFrameIndex];
+  if (!frame) return;
+
   const visible = shouldRenderRadarLayer({
     radar: selectors.radarToggle.checked,
   });
-  const date = new Date(frame.time * 1000);
-  selectors.radarTime.textContent = frame.time ? formatHour(date.toISOString()) : "Živě";
+  updateRadarNowLabel();
 
   if (!visible) return;
 
@@ -397,36 +406,37 @@ function toggleRadarAnimation() {
   selectors.playRadar.innerHTML = '<i class="ri-pause-fill"></i>';
   radarTimer = setInterval(() => {
     if (!radarFrames.length) return;
-    radarFrameIndex = (radarFrameIndex + 1) % radarFrames.length;
-    selectors.radarRange.value = radarFrameIndex;
-    updateRadarTimelineState();
-    renderRadarFrame();
+    const nextValue = radarTimelineValue >= RADAR_TIMELINE_MINUTES
+      ? 0
+      : radarTimelineValue + RADAR_TIMELINE_STEP_MINUTES;
+    setRadarTimelineValue(nextValue);
   }, 850);
 }
 
+function setRadarTimelineValue(value) {
+  const numeric = Number(value);
+  radarTimelineValue = Math.max(0, Math.min(RADAR_TIMELINE_MINUTES, Number.isFinite(numeric) ? numeric : RADAR_TIMELINE_NOW_VALUE));
+  selectors.radarRange.value = radarTimelineValue;
+  radarFrameIndex = getRadarFrameIndexForTimeline(radarTimelineValue);
+  updateRadarTimelineState();
+  renderRadarFrame();
+}
+
+function getRadarFrameIndexForTimeline(value) {
+  const targetEpoch = getRadarTimelineTargetEpoch(value);
+  return findClosestRadarFrameIndex(radarFrames, targetEpoch);
+}
+
 function updateRadarTimelineState() {
-  if (!selectors.timeline || !radarFrames.length) return;
-  const liveIndex = findLiveRadarIndex(radarFrames);
-  const denominator = Math.max(1, radarFrames.length - 1);
-  const nowPosition = Math.round((liveIndex / denominator) * 100);
-  const selectedPosition = Math.round((radarFrameIndex / denominator) * 100);
-  selectors.timeline.style.setProperty("--now-position", `${nowPosition}%`);
+  if (!selectors.timeline) return;
+  const selectedPosition = Math.round((radarTimelineValue / RADAR_TIMELINE_MINUTES) * 100);
+  selectors.timeline.style.setProperty("--now-position", "50%");
   selectors.timeline.style.setProperty("--selected-position", `${selectedPosition}%`);
 }
 
-function findLiveRadarIndex(frames) {
-  if (!frames.length) return 0;
-  const now = Date.now() / 1000;
-  let bestIndex = 0;
-  let bestDistance = Infinity;
-  frames.forEach((frame, index) => {
-    const distance = Math.abs(frame.time - now);
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      bestIndex = index;
-    }
-  });
-  return bestIndex;
+function updateRadarNowLabel() {
+  if (!selectors.radarTime) return;
+  selectors.radarTime.textContent = formatRadarNowLabel();
 }
 
 function getHourLevel(value) {
