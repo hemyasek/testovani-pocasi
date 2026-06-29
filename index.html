@@ -21,35 +21,18 @@
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     />
     <link rel="stylesheet" href="./styles.css" />
+    <script>
+      if (window.location.protocol === "file:") {
+        window.location.replace("http://localhost:5173/");
+      }
+    </script>
   </head>
   <body>
     <div class="app-shell">
-      <aside class="rail" aria-label="Hlavní navigace">
+      <aside class="rail" aria-label="Stav aplikace">
         <div class="brand-mark" aria-label="HEMYHO POČASÍ">
           <span>HP</span>
         </div>
-        <nav class="rail-nav">
-          <button class="rail-button active" type="button" title="Přehled">
-            <i class="ri-dashboard-3-line"></i>
-            <span>Přehled</span>
-          </button>
-          <button class="rail-button" type="button" title="Radar">
-            <i class="ri-radar-line"></i>
-            <span>Radar</span>
-          </button>
-          <button class="rail-button" type="button" title="Mapa">
-            <i class="ri-map-2-line"></i>
-            <span>Mapa</span>
-          </button>
-          <button class="rail-button" type="button" title="Srážky">
-            <i class="ri-drop-line"></i>
-            <span>Srážky</span>
-          </button>
-          <button class="rail-button" type="button" title="Vzduch">
-            <i class="ri-leaf-line"></i>
-            <span>Vzduch</span>
-          </button>
-        </nav>
         <div class="status-dot">
           <span></span>
           <small>Online</small>
@@ -58,21 +41,25 @@
 
       <main class="weather-stage">
         <section class="hero-map" aria-label="Meteo radar">
-          <div id="map" class="map-canvas"></div>
-          <div class="terrain-fallback" aria-hidden="true"></div>
+          <div class="map-viewport">
+            <div id="map" class="map-canvas"></div>
+            <div class="terrain-fallback" aria-hidden="true"></div>
 
-          <header class="top-strip">
-            <div class="place-block">
-              <p class="logo-text">HEMYHO POČASÍ</p>
-              <h1>Valašské Meziříčí</h1>
-              <p>Zlínský kraj, Česko · 49.472° N, 17.971° E · 318 m n. m.</p>
-              <div class="live-row">
-                <span class="live-pulse"></span>
-                <span>Živě</span>
-                <span id="updatedAt">Čekám na data</span>
+            <header class="top-strip">
+              <div class="place-block">
+                <p class="logo-text">HEMYHO POČASÍ</p>
+                <h1>Valašské Meziříčí</h1>
+                <p>Zlínský kraj, Česko · 49.472° N, 17.971° E · 318 m n. m.</p>
+                <div class="live-row">
+                  <span class="live-pulse"></span>
+                  <span>Živě</span>
+                  <span id="updatedAt">Čekám na data</span>
+                </div>
               </div>
-            </div>
+            </header>
+          </div>
 
+          <div class="weather-lens" aria-label="Aktuální počasí">
             <div class="current-condition">
               <i id="conditionIcon" class="ri-cloud-line"></i>
               <div>
@@ -84,27 +71,27 @@
 
             <div class="metric-strip">
               <article>
-                <span>Srážky</span>
+                <span><i class="ri-drop-line"></i> Srážky</span>
                 <strong><span id="currentRain">--</span> mm</strong>
                 <small>Dnes <span id="dailyRain">--</span> mm</small>
               </article>
               <article>
-                <span>Vítr</span>
+                <span><i class="ri-windy-line"></i> Vítr</span>
                 <strong><span id="windSpeed">--</span> km/h</strong>
                 <small><span id="windDirection">--</span> · nárazy <span id="windGust">--</span></small>
               </article>
               <article>
-                <span>Vlhkost</span>
+                <span><i class="ri-water-percent-line"></i> Vlhkost</span>
                 <strong><span id="humidity">--</span> %</strong>
                 <small>Tlak <span id="pressure">--</span> hPa</small>
               </article>
               <article>
-                <span>Slunce</span>
+                <span><i class="ri-sun-line"></i> Slunce</span>
                 <strong id="sunrise">--:--</strong>
                 <small>Západ <span id="sunset">--:--</span></small>
               </article>
             </div>
-          </header>
+          </div>
 
           <section class="layer-panel" aria-label="Vrstvy mapy">
             <div class="panel-heading">
@@ -139,12 +126,16 @@
             <div class="timeline">
               <div class="timeline-labels">
                 <span>-90 min</span>
-                <strong id="radarTime">Živě</strong>
+                <strong><span class="now-label">Nyní</span><span id="radarTime">Živě</span></strong>
                 <span>+90 min</span>
               </div>
-              <input id="radarRange" type="range" min="0" max="0" value="0" />
+              <div class="timeline-track">
+                <input id="radarRange" type="range" min="0" max="0" value="0" />
+                <span class="now-marker" aria-hidden="true"></span>
+              </div>
               <div class="timeline-foot">
                 <span>Minulost</span>
+                <span>Pohyb srážek a mraků</span>
                 <span>Předpověď</span>
               </div>
             </div>

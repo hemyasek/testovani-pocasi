@@ -47,6 +47,7 @@ const selectors = {
   pollutants: document.querySelector("#pollutants"),
   connectionState: document.querySelector("#connectionState"),
   radarRange: document.querySelector("#radarRange"),
+  timeline: document.querySelector(".timeline"),
   radarTime: document.querySelector("#radarTime"),
   playRadar: document.querySelector("#playRadar"),
   prevRadar: document.querySelector("#prevRadar"),
@@ -159,12 +160,14 @@ function bindControls() {
   selectors.refreshData.addEventListener("click", refreshAllData);
   selectors.radarRange.addEventListener("input", (event) => {
     radarFrameIndex = Number(event.target.value);
+    updateRadarTimelineState();
     renderRadarFrame();
   });
   selectors.prevRadar.addEventListener("click", () => {
     if (!radarFrames.length) return;
     radarFrameIndex = Math.max(0, radarFrameIndex - 1);
     selectors.radarRange.value = radarFrameIndex;
+    updateRadarTimelineState();
     renderRadarFrame();
   });
   selectors.playRadar.addEventListener("click", toggleRadarAnimation);
@@ -196,6 +199,7 @@ async function refreshAllData() {
     radarFrameIndex = findLiveRadarIndex(radarFrames);
     selectors.radarRange.max = Math.max(0, radarFrames.length - 1);
     selectors.radarRange.value = radarFrameIndex;
+    updateRadarTimelineState();
     renderRadarFrame();
   } else {
     selectors.radarTime.textContent = "Radar nedostupný";
@@ -276,6 +280,9 @@ function renderWeather(weather) {
           <small>${formatHour(hour.time)}</small>
           <i class="${getWeatherIcon(hour.weather_code)}"></i>
           <strong>${formatNumber(hour.temperature_2m)}°</strong>
+          <span class="hour-plot" style="--hour-level:${getHourLevel(hour.temperature_2m)}%">
+            <span></span>
+          </span>
           <small>${formatNumber(hour.precipitation_probability)} %</small>
           <small>${formatNumber(hour.wind_speed_10m)} km/h</small>
         </div>
@@ -293,10 +300,10 @@ function renderWeather(weather) {
         <div class="daily-row">
           <strong>${capitalize(formatDay(time))}</strong>
           <span class="daily-values"><i class="${getWeatherIcon(weather.daily.weather_code[index])}"></i> ${formatNumber(min)}° → ${formatNumber(max)}°</span>
-          <span class="rain-value"><i class="ri-drop-line"></i> ${formatNumber(rain, 1)} mm</span>
           <span class="heat-track" aria-label="Teplotní intenzita ${formatNumber(max)} °C">
             <span class="${heat.tone}" style="width:${heat.width}%;background:${heat.color}"></span>
           </span>
+          <span class="rain-value"><i class="ri-drop-line"></i> ${formatNumber(rain, 1)} mm</span>
         </div>
       `;
     })
@@ -392,8 +399,19 @@ function toggleRadarAnimation() {
     if (!radarFrames.length) return;
     radarFrameIndex = (radarFrameIndex + 1) % radarFrames.length;
     selectors.radarRange.value = radarFrameIndex;
+    updateRadarTimelineState();
     renderRadarFrame();
   }, 850);
+}
+
+function updateRadarTimelineState() {
+  if (!selectors.timeline || !radarFrames.length) return;
+  const liveIndex = findLiveRadarIndex(radarFrames);
+  const denominator = Math.max(1, radarFrames.length - 1);
+  const nowPosition = Math.round((liveIndex / denominator) * 100);
+  const selectedPosition = Math.round((radarFrameIndex / denominator) * 100);
+  selectors.timeline.style.setProperty("--now-position", `${nowPosition}%`);
+  selectors.timeline.style.setProperty("--selected-position", `${selectedPosition}%`);
 }
 
 function findLiveRadarIndex(frames) {
@@ -409,6 +427,12 @@ function findLiveRadarIndex(frames) {
     }
   });
   return bestIndex;
+}
+
+function getHourLevel(value) {
+  const temperature = Number(value);
+  if (!Number.isFinite(temperature)) return 20;
+  return Math.max(8, Math.min(92, Math.round(((temperature - 10) / 25) * 100)));
 }
 
 function drawWindChart(values) {
