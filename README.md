@@ -40,6 +40,21 @@ Po deployi dostaneš veřejnou adresu ve tvaru:
 https://nazev-projektu.vercel.app
 ```
 
+## Kontaktní formulář
+
+Formulář posílá zprávy přes serverless endpoint `/api/contact`. Aby fungoval na Vercelu, nastav v projektu tyto Environment Variables:
+
+```text
+RECAPTCHA_SITE_KEY=veřejný site key z Google reCAPTCHA v3
+RECAPTCHA_SECRET_KEY=tajný secret key z Google reCAPTCHA v3
+RESEND_API_KEY=API klíč z Resendu
+RESEND_FROM_EMAIL=HEMYHO POCASI <noreply@tvoje-domena.cz>
+CONTACT_TO_EMAIL=kubanovakpolicna@seznam.cz
+RECAPTCHA_MIN_SCORE=0.5
+```
+
+`RESEND_FROM_EMAIL` by měl používat doménu ověřenou v Resendu. Bez těchto proměnných formulář z bezpečnostních důvodů zprávy neodešle.
+
 ## Data a atribuce
 
 Radarové dlaždice poskytuje RainViewer. Počasí a kvalitu ovzduší poskytuje Open-Meteo. Mapový podklad používá OpenStreetMap.

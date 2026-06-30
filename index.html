@@ -128,7 +128,7 @@
               <div class="timeline-labels">
                 <span>-90 min</span>
                 <strong><span class="now-label">Nyní</span><span id="radarTime">Živě</span></strong>
-                <span>+90 min</span>
+                <span id="timelineFutureLabel">+90 min</span>
               </div>
               <div class="timeline-track">
                 <input id="radarRange" type="range" min="0" max="180" step="1" value="90" />
@@ -137,7 +137,7 @@
               <div class="timeline-foot">
                 <span>Minulost</span>
                 <span>Pohyb srážek a mraků</span>
-                <span>Předpověď</span>
+                <span id="timelineFutureFoot">Předpověď</span>
               </div>
             </div>
             <button id="refreshData" class="control-button" type="button">
@@ -197,6 +197,42 @@
               </div>
             </div>
             <div id="pollutants" class="pollutants"></div>
+          </article>
+        </section>
+
+        <section class="contact-section" aria-label="Kontakt">
+          <article class="panel contact-panel">
+            <div class="panel-heading">
+              <strong>Napiš Hemymu</strong>
+              <span>Kontakt</span>
+            </div>
+            <form id="contactForm" class="contact-form" novalidate>
+              <div class="contact-fields">
+                <label>
+                  <span>Jméno</span>
+                  <input id="contactName" name="name" type="text" autocomplete="name" maxlength="80" required />
+                </label>
+                <label>
+                  <span>E-mail</span>
+                  <input id="contactEmail" name="email" type="email" autocomplete="email" maxlength="254" required />
+                </label>
+              </div>
+              <label>
+                <span>Zpráva</span>
+                <textarea id="contactMessage" name="message" rows="5" maxlength="2200" required></textarea>
+              </label>
+              <label class="contact-honeypot" aria-hidden="true">
+                <span>Web</span>
+                <input id="contactWebsite" name="website" type="text" tabindex="-1" autocomplete="off" />
+              </label>
+              <div class="contact-actions">
+                <button id="contactSubmit" class="control-button" type="submit">
+                  <i class="ri-send-plane-line"></i>
+                  Odeslat zprávu
+                </button>
+                <p id="contactStatus" class="contact-status" role="status" aria-live="polite"></p>
+              </div>
+            </form>
           </article>
         </section>
 

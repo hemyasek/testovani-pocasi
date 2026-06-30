@@ -104,6 +104,23 @@ export function findClosestRadarFrameIndex(frames, targetEpochSeconds) {
   return bestIndex;
 }
 
+export function getRadarTimelineAvailability(frames, now = new Date()) {
+  const nowEpoch = now.getTime() / 1000;
+  const futureMinutes = frames.reduce((latest, frame) => {
+    const minutes = Math.floor((Number(frame.time) - nowEpoch) / 60);
+    return minutes > latest ? minutes : latest;
+  }, 0);
+  const safeFutureMinutes = Math.max(0, Math.min(90, futureMinutes));
+  const availableMaxValue = 90 + safeFutureMinutes;
+
+  return {
+    availableMaxValue,
+    availablePosition: Math.round((availableMaxValue / 180) * 100),
+    futureMinutes: safeFutureMinutes,
+    hasFuture: safeFutureMinutes > 0,
+  };
+}
+
 export function getHeatLineStyle(maxTemperature) {
   const temperature = Number(maxTemperature);
   if (!Number.isFinite(temperature)) {

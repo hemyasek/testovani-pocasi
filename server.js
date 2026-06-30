@@ -19,8 +19,21 @@ const mimeTypes = {
   ".ico": "image/x-icon",
 };
 
-createServer((request, response) => {
+createServer(async (request, response) => {
   const url = new URL(request.url || "/", `http://${request.headers.host}`);
+
+  if (url.pathname === "/api/contact") {
+    const { default: handler } = await import("./api/contact.js");
+    await handler(request, response);
+    return;
+  }
+
+  if (url.pathname === "/api/contact-config") {
+    const { default: handler } = await import("./api/contact-config.js");
+    handler(request, response);
+    return;
+  }
+
   const requestedPath = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname);
   const filePath = normalize(join(root, requestedPath));
 

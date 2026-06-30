@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   findClosestRadarFrameIndex,
+  getRadarTimelineAvailability,
   getRadarTimelineTargetEpoch,
   getHeatLineStyle,
   getAqiBand,
@@ -80,4 +81,37 @@ test("findClosestRadarFrameIndex selects the radar frame nearest to the requeste
 
   assert.equal(findClosestRadarFrameIndex(frames, 170), 1);
   assert.equal(findClosestRadarFrameIndex(frames, 250), 2);
+});
+
+test("getRadarTimelineAvailability does not expose future controls when no future radar frames exist", () => {
+  const now = new Date("2026-06-29T20:00:00+02:00");
+  const nowEpoch = now.getTime() / 1000;
+  const frames = [
+    { time: nowEpoch - 30 * 60 },
+    { time: nowEpoch - 10 * 60 },
+  ];
+
+  assert.deepEqual(getRadarTimelineAvailability(frames, now), {
+    availableMaxValue: 90,
+    availablePosition: 50,
+    futureMinutes: 0,
+    hasFuture: false,
+  });
+});
+
+test("getRadarTimelineAvailability limits future controls to real available nowcast frames", () => {
+  const now = new Date("2026-06-29T20:00:00+02:00");
+  const nowEpoch = now.getTime() / 1000;
+  const frames = [
+    { time: nowEpoch - 30 * 60 },
+    { time: nowEpoch + 10 * 60 },
+    { time: nowEpoch + 35 * 60 },
+  ];
+
+  assert.deepEqual(getRadarTimelineAvailability(frames, now), {
+    availableMaxValue: 125,
+    availablePosition: 69,
+    futureMinutes: 35,
+    hasFuture: true,
+  });
 });

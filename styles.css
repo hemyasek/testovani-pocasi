@@ -504,6 +504,29 @@ select {
   padding: 12px 0 6px;
 }
 
+.timeline-track::after {
+  position: absolute;
+  top: 16px;
+  right: 0;
+  left: var(--available-position, 100%);
+  z-index: 1;
+  height: 6px;
+  content: "";
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.16) 0,
+    rgba(255, 255, 255, 0.16) 4px,
+    rgba(255, 255, 255, 0.04) 4px,
+    rgba(255, 255, 255, 0.04) 8px
+  );
+  border-radius: 99px;
+}
+
+.timeline[data-nowcast="available"] .timeline-track::after {
+  display: none;
+}
+
 .timeline input {
   position: relative;
   z-index: 2;
@@ -796,6 +819,93 @@ canvas {
   font-size: 13px;
 }
 
+.contact-section {
+  padding: 10px 22px 0;
+}
+
+.contact-panel {
+  min-height: 0;
+}
+
+.contact-form {
+  display: grid;
+  gap: 14px;
+}
+
+.contact-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.contact-form label {
+  display: grid;
+  gap: 7px;
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 720;
+  text-transform: uppercase;
+}
+
+.contact-form input,
+.contact-form textarea {
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  outline: none;
+  font: inherit;
+}
+
+.contact-form input {
+  height: 42px;
+  padding: 0 12px;
+}
+
+.contact-form textarea {
+  min-height: 126px;
+  padding: 12px;
+  resize: vertical;
+}
+
+.contact-form input:focus,
+.contact-form textarea:focus {
+  border-color: rgba(69, 199, 255, 0.78);
+  box-shadow: 0 0 0 3px rgba(69, 199, 255, 0.13);
+}
+
+.contact-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.contact-status {
+  min-height: 20px;
+  margin: 0;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.contact-status.success {
+  color: var(--green);
+}
+
+.contact-status.error {
+  color: var(--bad);
+}
+
 .footer-bar {
   display: flex;
   justify-content: space-between;
@@ -835,6 +945,11 @@ canvas {
 
   .dashboard-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .contact-section {
+    padding-right: 12px;
+    padding-left: 12px;
   }
 
   .air-panel {
@@ -920,6 +1035,10 @@ canvas {
   .dashboard-grid {
     grid-template-columns: 1fr;
     padding: 10px 12px 0;
+  }
+
+  .contact-fields {
+    grid-template-columns: 1fr;
   }
 
   .air-panel {

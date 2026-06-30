@@ -6,6 +6,7 @@ import {
   formatRadarNowLabel,
   getAqiBand,
   getHeatLineStyle,
+  getRadarTimelineAvailability,
   getRadarTimelineTargetEpoch,
   getWeatherIcon,
   getWindDirectionLabel,
@@ -51,6 +52,8 @@ const selectors = {
   connectionState: document.querySelector("#connectionState"),
   radarRange: document.querySelector("#radarRange"),
   timeline: document.querySelector(".timeline"),
+  timelineFutureLabel: document.querySelector("#timelineFutureLabel"),
+  timelineFutureFoot: document.querySelector("#timelineFutureFoot"),
   radarTime: document.querySelector("#radarTime"),
   playRadar: document.querySelector("#playRadar"),
   prevRadar: document.querySelector("#prevRadar"),
@@ -58,6 +61,13 @@ const selectors = {
   radarToggle: document.querySelector("#radarToggle"),
   baseStyle: document.querySelector("#baseStyle"),
   map: document.querySelector("#map"),
+  contactForm: document.querySelector("#contactForm"),
+  contactName: document.querySelector("#contactName"),
+  contactEmail: document.querySelector("#contactEmail"),
+  contactMessage: document.querySelector("#contactMessage"),
+  contactWebsite: document.querySelector("#contactWebsite"),
+  contactSubmit: document.querySelector("#contactSubmit"),
+  contactStatus: document.querySelector("#contactStatus"),
 };
 
 let map;
@@ -66,7 +76,10 @@ let radarLayer;
 let radarFrames = [];
 let radarFrameIndex = 0;
 let radarTimelineValue = 90;
+let radarTimelineAvailableMaxValue = 90;
 let radarTimer;
+let recaptchaSiteKeyPromise;
+let recaptchaScriptPromise;
 
 const RADAR_TIMELINE_MINUTES = 180;
 const RADAR_TIMELINE_NOW_VALUE = 90;
@@ -177,6 +190,7 @@ function bindControls() {
   });
   selectors.playRadar.addEventListener("click", toggleRadarAnimation);
   selectors.radarToggle.addEventListener("change", renderRadarFrame);
+  selectors.contactForm?.addEventListener("submit", handleContactSubmit);
   selectors.baseStyle.addEventListener("change", () => {
     const filter = selectors.baseStyle.value === "dark" ? "brightness(0.55) saturate(0.9)" : selectors.baseStyle.value === "street" ? "brightness(0.9)" : "brightness(0.68) contrast(1.1) saturate(0.85)";
     selectors.map.style.filter = filter;
@@ -201,6 +215,7 @@ async function refreshAllData() {
 
   if (radarResult.status === "fulfilled") {
     radarFrames = radarResult.value;
+    updateRadarTimelineAvailability();
     radarTimelineValue = RADAR_TIMELINE_NOW_VALUE;
     selectors.radarRange.min = 0;
     selectors.radarRange.max = RADAR_TIMELINE_MINUTES;
@@ -218,6 +233,100 @@ async function refreshAllData() {
     ? "Některý živý zdroj neodpověděl, používám záložní data"
     : "Živá data aktualizována";
   selectors.refreshData.disabled = false;
+}
+
+async function handleContactSubmit(event) {
+  event.preventDefault();
+
+  const payload = {
+    name: selectors.contactName.value.trim(),
+    email: selectors.contactEmail.value.trim(),
+    message: selectors.contactMessage.value.trim(),
+    website: selectors.contactWebsite.value,
+  };
+
+  if (payload.name.length < 2 || !selectors.contactEmail.checkValidity() || payload.message.length < 8) {
+    setContactStatus("Zkontroluj prosím jméno, e-mail a zprávu.", "error");
+    return;
+  }
+
+  selectors.contactSubmit.disabled = true;
+  setContactStatus("Odesílám zprávu...", "");
+
+  try {
+    const recaptchaToken = await getRecaptchaToken();
+    const response = await fetch("/api/contact", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ ...payload, recaptchaToken }),
+    });
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok || !result.ok) {
+      throw new Error(result.message || "Zprávu se nepodařilo odeslat.");
+    }
+
+    selectors.contactForm.reset();
+    setContactStatus("Zpráva je odeslaná. Díky.", "success");
+  } catch (error) {
+    setContactStatus(error.message || "Zprávu se nepodařilo odeslat.", "error");
+  } finally {
+    selectors.contactSubmit.disabled = false;
+  }
+}
+
+function setContactStatus(message, tone) {
+  if (!selectors.contactStatus) return;
+  selectors.contactStatus.textContent = message;
+  selectors.contactStatus.className = `contact-status ${tone || ""}`.trim();
+}
+
+async function getRecaptchaToken() {
+  const siteKey = await getRecaptchaSiteKey();
+  if (!siteKey) {
+    throw new Error("Kontaktní formulář zatím není nastavený.");
+  }
+
+  await loadRecaptcha(siteKey);
+
+  return new Promise((resolve, reject) => {
+    window.grecaptcha.ready(() => {
+      window.grecaptcha
+        .execute(siteKey, { action: "contact_submit" })
+        .then(resolve)
+        .catch(reject);
+    });
+  });
+}
+
+async function getRecaptchaSiteKey() {
+  if (!recaptchaSiteKeyPromise) {
+    recaptchaSiteKeyPromise = fetch("/api/contact-config", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : { recaptchaSiteKey: "" })
+      .then((config) => config.recaptchaSiteKey || "");
+  }
+
+  return recaptchaSiteKeyPromise;
+}
+
+function loadRecaptcha(siteKey) {
+  if (window.grecaptcha) return Promise.resolve();
+
+  if (!recaptchaScriptPromise) {
+    recaptchaScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`;
+      script.async = true;
+      script.defer = true;
+      script.addEventListener("load", resolve, { once: true });
+      script.addEventListener("error", () => reject(new Error("reCAPTCHA se nepodařilo načíst.")), { once: true });
+      document.head.append(script);
+    });
+  }
+
+  return recaptchaScriptPromise;
 }
 
 async function fetchWeather() {
@@ -406,7 +515,7 @@ function toggleRadarAnimation() {
   selectors.playRadar.innerHTML = '<i class="ri-pause-fill"></i>';
   radarTimer = setInterval(() => {
     if (!radarFrames.length) return;
-    const nextValue = radarTimelineValue >= RADAR_TIMELINE_MINUTES
+    const nextValue = radarTimelineValue >= radarTimelineAvailableMaxValue
       ? 0
       : radarTimelineValue + RADAR_TIMELINE_STEP_MINUTES;
     setRadarTimelineValue(nextValue);
@@ -415,7 +524,7 @@ function toggleRadarAnimation() {
 
 function setRadarTimelineValue(value) {
   const numeric = Number(value);
-  radarTimelineValue = Math.max(0, Math.min(RADAR_TIMELINE_MINUTES, Number.isFinite(numeric) ? numeric : RADAR_TIMELINE_NOW_VALUE));
+  radarTimelineValue = Math.max(0, Math.min(radarTimelineAvailableMaxValue, Number.isFinite(numeric) ? numeric : RADAR_TIMELINE_NOW_VALUE));
   selectors.radarRange.value = radarTimelineValue;
   radarFrameIndex = getRadarFrameIndexForTimeline(radarTimelineValue);
   updateRadarTimelineState();
@@ -432,6 +541,26 @@ function updateRadarTimelineState() {
   const selectedPosition = Math.round((radarTimelineValue / RADAR_TIMELINE_MINUTES) * 100);
   selectors.timeline.style.setProperty("--now-position", "50%");
   selectors.timeline.style.setProperty("--selected-position", `${selectedPosition}%`);
+  selectors.timeline.style.setProperty("--available-position", `${Math.round((radarTimelineAvailableMaxValue / RADAR_TIMELINE_MINUTES) * 100)}%`);
+}
+
+function updateRadarTimelineAvailability() {
+  const availability = getRadarTimelineAvailability(radarFrames);
+  radarTimelineAvailableMaxValue = availability.availableMaxValue;
+  selectors.timeline?.setAttribute("data-nowcast", availability.hasFuture ? "available" : "unavailable");
+  selectors.timeline?.style.setProperty("--available-position", `${availability.availablePosition}%`);
+
+  if (selectors.timelineFutureLabel) {
+    selectors.timelineFutureLabel.textContent = availability.hasFuture
+      ? `+${availability.futureMinutes} min`
+      : "Bez předpovědi";
+  }
+
+  if (selectors.timelineFutureFoot) {
+    selectors.timelineFutureFoot.textContent = availability.hasFuture
+      ? "Předpověď"
+      : "Předpověď nedostupná";
+  }
 }
 
 function updateRadarNowLabel() {
